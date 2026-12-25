@@ -1,0 +1,24 @@
+name: Check IPA download
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: YOUTUBE_IPA_URL
+    steps:
+      - name: Verify IPA and report version and checksum
+        env:
+          IPA_URL: ${{ secrets.YOUTUBE_IPA_URL || secrets.YOUTUBE_URL }}
+        run: |
+          : "${IPA_URL:?Missing YOUTUBE_IPA_URL}"
+          curl --proto '=https' -fsSL --max-time 180 -o app.ipa -- "$IPA_URL"
+          sha256sum app.ipa
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile('app.ipa') as app:
+              info = plistlib.loads(app.read('Payload/YouTube.app/Info.plist'))
+              assert info['CFBundleIdentifier'] == 'com.google.ios.youtube'
+              assert app.testzip() is None
+              print(info['CFBundleShortVersionString'])
+          PY
