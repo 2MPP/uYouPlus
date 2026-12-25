@@ -116,6 +116,9 @@ jobs:
           : "${YOUTUBE_URL:?Set the YOUTUBE_IPA_URL repository secret}"
           curl --proto "=https" -fsSL -o main/YouTube.ipa -- "$YOUTUBE_URL"
           cd ${{ github.workspace }}/main
+          if [[ -n "$IPA_SHA256" ]]; then
+            printf '%s  YouTube.ipa\n' "$IPA_SHA256" | shasum -a 256 -c -
+          fi
           mv YouTube.ipa YouTube.zip
           unzip -q YouTube.zip
           youtube_version=$(defaults read "$(pwd)/Payload/YouTube.app/Info" CFBundleVersion)
@@ -124,6 +127,7 @@ jobs:
 
         env:
           THEOS: ${{ github.workspace }}/theos
+          IPA_SHA256: ${{ secrets.YOUTUBE_IPA_SHA256 }}
           YOUTUBE_URL: ${{ secrets.YOUTUBE_IPA_URL }}
 
       - name: Fix compiling & Build Package
