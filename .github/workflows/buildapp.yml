@@ -49,7 +49,7 @@ concurrency:
 jobs:
   build:
     name: Build uYouPlus
-    runs-on: macos-13
+    runs-on: macos-15
     permissions:
       contents: write
 
@@ -118,13 +118,12 @@ jobs:
       - name: Prepare YouTube iPA
         id: prepare_youtube
         run: |
-          wget "$YOUTUBE_URL" --no-verbose -O main/YouTube.ipa
+          curl -fsSL -o main/YouTube.ipa -- "$YOUTUBE_URL"
           cd ${{ github.workspace }}/main
           mv YouTube.ipa YouTube.zip
           unzip -q YouTube.zip
           youtube_version=$(defaults read "$(pwd)/Payload/YouTube.app/Info" CFBundleVersion)
           echo "==> YouTube v$youtube_version downloaded!"
-          sed -i '' "17s#.*#YOUTUBE_VERSION = ${youtube_version}#g" Makefile
           echo "youtube_version=${youtube_version}" >> $GITHUB_OUTPUT
 
         env:
@@ -136,9 +135,8 @@ jobs:
         run: |
           mkdir -p theos/lib/iphone/rootless
           cd ${{ github.workspace }}/main
-          sed -i '' "27s#.*#BUNDLE_ID = ${{ env.BUNDLE_ID }}#g" Makefile
-          sed -i '' "26s#.*#DISPLAY_NAME = ${{ env.APP_NAME }}#g" Makefile
-          make package THEOS_PACKAGE_SCHEME=rootless IPA=Payload/YouTube.app FINALPACKAGE=1
+          make package THEOS_PACKAGE_SCHEME=rootless IPA=Payload/YouTube.app FINALPACKAGE=1 \
+            YOUTUBE_VERSION="${{ steps.prepare_youtube.outputs.youtube_version }}" BUNDLE_ID="$BUNDLE_ID" DISPLAY_NAME="$APP_NAME"
           echo "package=$(ls -t packages | head -n1)" >>$GITHUB_OUTPUT
           echo -e "==> \033[1mSHASUM256: $(shasum -a 256 packages/*.ipa | cut -f1 -d' ')\033[0m"
           echo -e "==> \033[1mBundle ID: ${{ env.BUNDLE_ID }}\033[0m"
@@ -163,6 +161,7 @@ jobs:
 
       - name: Create Release
         id: create_release
+        if: inputs.create_release
         uses: qnblackcat/action-gh-release@master
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
