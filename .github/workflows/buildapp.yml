@@ -16,11 +16,6 @@ on:
         default: "https://something.url/uyou.deb"
         required: false
         type: string
-      decrypted_youtube_url:
-        description: "Direct URL to the decrypted YouTube ipa. The version of YouTube will be detected automatically."
-        default: ""
-        required: true
-        type: string
       bundle_id:
         description: "Modify the bundle ID. Not recommended"
         default: "com.google.ios.youtube"
@@ -118,7 +113,8 @@ jobs:
       - name: Prepare YouTube iPA
         id: prepare_youtube
         run: |
-          curl -fsSL -o main/YouTube.ipa -- "$YOUTUBE_URL"
+          : "${YOUTUBE_URL:?Set the YOUTUBE_IPA_URL repository secret}"
+          curl --proto "=https" -fsSL -o main/YouTube.ipa -- "$YOUTUBE_URL"
           cd ${{ github.workspace }}/main
           mv YouTube.ipa YouTube.zip
           unzip -q YouTube.zip
@@ -128,7 +124,7 @@ jobs:
 
         env:
           THEOS: ${{ github.workspace }}/theos
-          YOUTUBE_URL: ${{ inputs.decrypted_youtube_url }}
+          YOUTUBE_URL: ${{ secrets.YOUTUBE_IPA_URL }}
 
       - name: Fix compiling & Build Package
         id: build_package
